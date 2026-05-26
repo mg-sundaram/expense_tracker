@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Monthly Expense Tracker</title>
+
+<!-- ✅ html2canvas library -->
+<script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+
+<style>
+body{
+font-family:Arial,sans-serif;
+background:#f3f4f6;
+padding:30px;
+margin:0;
+}
+
+.layout{
+display:flex;
+gap:20px;
+align-items:flex-start;
+}
+
+.container{
+flex:3;
+background:white;
+padding:25px;
+border-radius:20px;
+box-shadow:0 8px 20px rgba(0,0,0,.1);
+}
+
+.calculator{
+flex:1;
+background:white;
+padding:20px;
+border-radius:20px;
+box-shadow:0 8px 20px rgba(0,0,0,.1);
+position:sticky;
+top:30px;
+}
+
+h1{text-align:center;}
+
+.summary{
+display:grid;
+grid-template-columns:repeat(3,1fr);
+gap:15px;
+margin:25px 0;
+}
+
+.box{
+padding:18px;
+background:#fafafa;
+border-radius:15px;
+text-align:center;
+}
+
+.value{
+font-size:28px;
+font-weight:bold;
+margin-top:10px;
+}
+
+input{
+width:100%;
+padding:12px;
+margin:8px 0;
+border-radius:10px;
+border:1px solid #ddd;
+box-sizing:border-box;
+}
+
+button{
+width:100%;
+padding:12px;
+border:none;
+background:black;
+color:white;
+border-radius:10px;
+font-size:16px;
+cursor:pointer;
+margin-top:10px;
+}
+
+.card{
+padding:15px;
+margin-top:15px;
+background:#fafafa;
+border-radius:15px;
+border-left:5px solid black;
+}
+
+.date{
+font-size:12px;
+color:gray;
+}
+
+.delete{
+background:#d32f2f;
+}
+
+.warning{
+color:red;
+font-weight:bold;
+margin-top:10px;
+}
+
+.calcDisplay{
+font-size:24px;
+padding:15px;
+background:#f5f5f5;
+border-radius:10px;
+margin-bottom:10px;
+min-height:30px;
+}
+
+.grid{
+display:grid;
+grid-template-columns:repeat(4,1fr);
+gap:8px;
+}
+
+.calcBtn{
+padding:15px;
+font-size:18px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="layout">
+
+<div class="container" id="captureArea">
+
+<h1>Monthly Expense Tracker</h1>
+
+<h3>Set Monthly Budget</h3>
+<input type="number" id="budgetInput" placeholder="10000">
+<button onclick="setBudget()">Save Budget</button>
+
+<div class="summary">
+<div class="box">Budget<div class="value" id="budget">₹0</div></div>
+<div class="box">Spent<div class="value" id="spent">₹0</div></div>
+<div class="box">Remaining<div class="value" id="remaining">₹0</div></div>
+</div>
+
+<h3>Add Expense</h3>
+<input id="activity" placeholder="Fuel / Food">
+<input type="number" id="amount" placeholder="Amount">
+
+<button onclick="addExpense()">Add Expense</button>
+
+<div class="warning" id="warning"></div>
+
+<!-- ✅ Save Button -->
+<button onclick="downloadImage()">Save as JPEG</button>
+
+<h3>Expenses</h3>
+<div id="list"></div>
+
+</div>
+
+<!-- Calculator -->
+<div class="calculator">
+
+<h2>Calculator</h2>
+
+<div class="calcDisplay" id="display">0</div>
+
+<div class="grid">
+<button class="calcBtn" onclick="press('7')">7</button>
+<button class="calcBtn" onclick="press('8')">8</button>
+<button class="calcBtn" onclick="press('9')">9</button>
+<button class="calcBtn" onclick="press('/')">÷</button>
+
+<button class="calcBtn" onclick="press('4')">4</button>
+<button class="calcBtn" onclick="press('5')">5</button>
+<button class="calcBtn" onclick="press('6')">6</button>
+<button class="calcBtn" onclick="press('*')">×</button>
+
+<button class="calcBtn" onclick="press('1')">1</button>
+<button class="calcBtn" onclick="press('2')">2</button>
+<button class="calcBtn" onclick="press('3')">3</button>
+<button class="calcBtn" onclick="press('-')">−</button>
+
+<button class="calcBtn" onclick="press('0')">0</button>
+<button class="calcBtn" onclick="press('.')">.</button>
+<button class="calcBtn" onclick="calculate()">=</button>
+<button class="calcBtn" onclick="press('+')">+</button>
+</div>
+
+<button onclick="clearCalc()">Clear</button>
+
+</div>
+</div>
+
+<script>
+
+// Data
+let budgetValue = parseInt(localStorage.getItem("budget")) || 0;
+let expenses = JSON.parse(localStorage.getItem("expenses")) || [];
+
+// Save
+function save(){
+localStorage.setItem("budget", budgetValue);
+localStorage.setItem("expenses", JSON.stringify(expenses));
+}
+
+// Set budget
+function setBudget(){
+let value = parseInt(document.getElementById("budgetInput").value);
+if(!value) return;
+budgetValue = value;
+save();
+update();
+}
+
+// Add expense
+function addExpense(){
+let activityVal = document.getElementById("activity").value;
+let amountVal = parseInt(document.getElementById("amount").value);
+
+if(!activityVal || !amountVal){
+alert("Enter details");
+return;
+}
+
+expenses.unshift({
+activity: activityVal,
+amount: amountVal,
+date: new Date().toLocaleString()
+});
+
+save();
+
+document.getElementById("activity").value="";
+document.getElementById("amount").value="";
+
+update();
+}
+
+// Remove
+function removeExpense(index){
+expenses.splice(index,1);
+save();
+update();
+}
+
+// Update UI
+function update(){
+let spent = 0;
+expenses.forEach(e => spent += e.amount);
+
+let remaining = budgetValue - spent;
+
+document.getElementById("budget").innerText = "₹" + budgetValue;
+document.getElementById("spent").innerText = "₹" + spent;
+document.getElementById("remaining").innerText = "₹" + remaining;
+
+document.getElementById("warning").innerText =
+remaining < 0 ? "Budget exceeded" : "";
+
+render();
+}
+
+// Render list
+function render(){
+let html = "";
+
+expenses.forEach((e,i)=>{
+html += `
+<div class="card">
+<h3>${e.activity}</h3>
+<p>₹${e.amount}</p>
+<div class="date">${e.date}</div>
+<button class="delete" onclick="removeExpense(${i})">Delete</button>
+</div>`;
+});
+
+document.getElementById("list").innerHTML = html;
+}
+
+// ✅ Download as JPEG
+function downloadImage(){
+
+let element = document.getElementById("captureArea");
+
+html2canvas(element).then(canvas => {
+
+let link = document.createElement("a");
+link.download = "expenses.jpg";
+link.href = canvas.toDataURL("image/jpeg", 1.0);
+link.click();
+
+});
+
+}
+
+// Calculator
+let exp = "";
+
+function press(v){
+let display = document.getElementById("display");
+
+if(display.innerText === "0") exp = v;
+else exp += v;
+
+display.innerText = exp;
+}
+
+function calculate(){
+let display = document.getElementById("display");
+try{
+exp = eval(exp);
+display.innerText = exp;
+}catch{
+display.innerText = "Error";
+}
+}
+
+function clearCalc(){
+exp = "";
+document.getElementById("display").innerText = "0";
+}
+
+update();
+
+</script>
+
+</body>
+</html>
